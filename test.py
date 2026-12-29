@@ -22,9 +22,9 @@ with sync_playwright() as w:
  f('#pw',pw);c('#open')
  f('#a0','0');c('#review');assert '0원' in p.inner_text('[role=status]')
  f('#a0','25000');f('#a1','12000');c('#review')
- assert '아래 계좌로' not in p.inner_text('.card')
+ assert p.locator('pre').first.text_content()=='테스트0님.\n주물 나왔습니다.\n25,000원 입금 부탁 드려요.'
  c('#back');c('#include');c('#review')
- assert p.locator('pre').first.text_content()=='테스트0님.\n주물 나왔습니다.\n아래 계좌로 25,000원 입금 부탁 드려요.\n\n예시은행 000-000\n공장'
+ assert p.locator('pre').first.text_content()=='테스트0님.\n주물 나왔습니다.\n25,000원 입금 부탁 드려요.\n\n예시은행 000-000\n공장'
  p.evaluate("window.launches = []; window.launchShortcut = url => window.launches.push(url); true")
  p.evaluate("window.write = navigator.clipboard.writeText.bind(navigator.clipboard); navigator.clipboard.writeText = async()=>{throw Error()}; true")
  c('#copy')
