@@ -459,7 +459,7 @@ function review() {
       retry.onclick = () => false;
     };
     try {
-      window.location.assign(url);
+      launchShortcut(url);
     } catch {
       retry.closest("details").open = true;
     }
@@ -471,3 +471,4 @@ if ("serviceWorker" in navigator) {
     statusBox.textContent = "오프라인 사용 준비에 실패했어요. 온라인에서는 계속 사용할 수 있어요.";
   });
 }
+function launchShortcut(url) { window.location.assign(url); }

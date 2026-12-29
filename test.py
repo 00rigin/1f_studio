@@ -22,13 +22,16 @@ with sync_playwright() as w:
  f('#pw',pw);c('#open')
  f('#a0','0');c('#review');assert '0원' in p.inner_text('[role=status]')
  f('#a0','25000');assert p.input_value('#a1')=='';f('#a1','12000');c('#include');c('#review')
+ p.evaluate("window.launches = []; window.launchShortcut = url => window.launches.push(url); true")
  p.evaluate("window.write = navigator.clipboard.writeText.bind(navigator.clipboard); navigator.clipboard.writeText = async()=>{throw Error()}; true")
  c('#copy')
  p.wait_for_selector('#copy:enabled')
  assert not p.locator('#run').count()
+ assert p.evaluate("launches.length")==0
  p.evaluate("navigator.clipboard.writeText = window.write; true")
  c('#copy')
  p.wait_for_selector('#run',state='attached')
+ assert p.evaluate('launches')==['shortcuts://run-shortcut?name=1FStudio&input=clipboard']
  rows=p.evaluate('async()=>JSON.parse(await navigator.clipboard.readText()).recipients')
  assert len(rows)==2 and '25,000원' in rows[0]['message'] and '12,000원' in rows[1]['message'] and rows[1]['phone'].endswith('1') and '예시은행' in rows[0]['message']
  assert p.evaluate('document.documentElement.scrollWidth<=375')
