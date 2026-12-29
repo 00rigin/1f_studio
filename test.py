@@ -1,0 +1,29 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as w:
+ b=w.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ p=b.new_page(viewport={'width':375,'height':812},permissions=['clipboard-read','clipboard-write'])
+ p.set_default_timeout(2500)
+ p.on('pageerror',lambda e:print(e))
+ p.goto('http://127.0.0.1:8333')
+ c=p.click;f=p.fill
+ pw='sample-password'
+ f('#pw',pw);f('#again',pw);c('#open')
+ for i in range(2):
+  c('#add');f('#name','테스트'+str(i));f('#phone','0100000000'+str(i));c('#save');c('#n0')
+ c('#n2');f('#account','000-000');f('#owner','공장');f('#bank','예시은행');c('#save')
+ c('#n2')
+ with p.expect_download() as dl:c('#download')
+ path=dl.value.path()
+ assert '테스트' not in path.read_text()
+ p.reload();f('#pw','bad');c('#open');p.wait_for_selector('[role=status]')
+ f('#pw',pw);c('#open');c('#n2');c('summary');p.set_input_files('#file',path);f('#backupPw',pw)
+ p.on('dialog',lambda d:d.accept())
+ with p.expect_navigation():c('#restore')
+ f('#pw',pw);c('#open')
+ f('#a0','0');c('#review');assert '0원' in p.inner_text('[role=status]')
+ f('#a0','25000');f('#a1','12000');c('#include');c('#review');c('#copy')
+ p.wait_for_selector('#run')
+ rows=p.evaluate('async()=>JSON.parse(await navigator.clipboard.readText()).recipients')
+ assert len(rows)==2 and '25,000원' in rows[0]['message'] and '12,000원' in rows[1]['message'] and rows[1]['phone'].endswith('1') and '예시은행' in rows[0]['message']
+ assert p.evaluate('document.documentElement.scrollWidth<=375')
+ print('PASS')
