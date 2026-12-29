@@ -4,12 +4,12 @@ with sync_playwright() as w:
  p=b.new_page(viewport={'width':375,'height':812},permissions=['clipboard-read','clipboard-write'])
  p.set_default_timeout(2500)
  p.on('pageerror',lambda e:print(e))
- p.goto('http://127.0.0.1:8333')
+ p.goto('http://127.0.0.1:8347')
  c=p.click;f=p.fill
  pw='sample-password'
  f('#pw',pw);f('#again',pw);c('#open')
  for i in range(2):
-  c('#add');f('#name','테스트'+str(i));f('#phone','0100000000'+str(i));c('#save');c('#n0')
+  c('#add');f('#name','테스트'+str(i));f('#phone','01000000001');c('#save');c('#n0')
  c('#n2');f('#account','000-000');f('#owner','공장');f('#bank','예시은행');c('#save')
  c('#n2')
  with p.expect_download() as dl:c('#download')
@@ -21,9 +21,14 @@ with sync_playwright() as w:
  with p.expect_navigation():c('#restore')
  f('#pw',pw);c('#open')
  f('#a0','0');c('#review');assert '0원' in p.inner_text('[role=status]')
- f('#a0','25000');f('#a1','12000');c('#include');c('#review');c('#copy')
+ f('#a0','25000');assert p.input_value('#a1')=='';f('#a1','12000');c('#include');c('#review');c('#copy')
  p.wait_for_selector('#run')
  rows=p.evaluate('async()=>JSON.parse(await navigator.clipboard.readText()).recipients')
  assert len(rows)==2 and '25,000원' in rows[0]['message'] and '12,000원' in rows[1]['message'] and rows[1]['phone'].endswith('1') and '예시은행' in rows[0]['message']
  assert p.evaluate('document.documentElement.scrollWidth<=375')
+ assert rows[0]['phone']==rows[1]['phone']=='01000000001'
+ assert all(row['message'].startswith('[테스트] 테스트'+str(i)) for i,row in enumerate(rows))
+ assert p.locator('.card em').all_text_contents()==['25,000원','12,000원']
+ assert '37,000원' in p.inner_text('.summary')
+ assert p.get_attribute('#run','href')=='shortcuts://run-shortcut?name=1FStudio&input=clipboard'
  print('PASS')

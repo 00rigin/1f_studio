@@ -20,7 +20,7 @@ let db,
   key,
   salt,
   blob,
-  draft = {},
+  draft = new Map(),
   include = false,
   busy = false;
 const enc = new TextEncoder(),
@@ -53,8 +53,6 @@ function valid(d) {
     )
   )
     throw Error("이름과 휴대폰 번호 11자리를 확인해 주세요.");
-  if (new Set(d.students.map((x) => x.phone)).size !== d.students.length)
-    throw Error("이미 등록된 번호예요.");
   if (
     !["bank", "account", "owner", "template"].every(
       (k) => typeof d[k] === "string",
@@ -200,7 +198,7 @@ function start() {
   });
 }
 $("#lock").onclick = () => location.reload();
-const req = indexedDB.open("1f-studio", 1);
+const req = indexedDB.open("1f-studio-test-duplicate", 1);
 req.onupgradeneeded = () => req.result.createObjectStore("vault");
 req.onerror = () => (statusBox.textContent = "저장소를 열 수 없어요.");
 req.onsuccess = () => {
@@ -285,7 +283,7 @@ function edit(i = -1, back = people) {
     if (x) students.splice(i, 1, ...(item ? [item] : []));
     else students.push(item);
     await save({ ...data, students });
-    if (x) delete draft[x.phone];
+    if (x) draft.delete(x);
     back();
   }
   act("#save", () =>
@@ -331,14 +329,14 @@ function settings() {
     a.href = URL.createObjectURL(
       new Blob([blob], { type: "application/json" }),
     );
-    a.download = "1f-backup.json";
+    a.download = "1f-test-backup.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   });
   restore();
 }
 function selected() {
-  return data.students.filter((x) => draft[x.phone]);
+  return data.students.filter((x) => draft.get(x));
 }
 
 function home() {
@@ -359,7 +357,7 @@ function home() {
             ' 주물비" inputmode=numeric placeholder="0" id=a' +
             i +
             ' value="' +
-            (draft[x.phone] ? money(draft[x.phone]) : "") +
+            (draft.get(x) ? money(draft.get(x)) : "") +
             '">원</div></article>',
         )
         .join("") +
@@ -375,10 +373,10 @@ function home() {
   act("#add", () => edit(-1, home));
   function total() {
     const rows = selected();
-    $("#count").textContent = "발송 대상 " + rows.length + "명";
+    $("#count").textContent = "문자 " + rows.length + "건";
     $("#sum").textContent =
-      money(rows.reduce((a, x) => a + Number(draft[x.phone]), 0)) + "원";
-    $("#review").textContent = "문자 미리보기 · " + rows.length + "명";
+      money(rows.reduce((a, x) => a + Number(draft.get(x)), 0)) + "원";
+    $("#review").textContent = "문자 미리보기 · " + rows.length + "건";
     $("#review").disabled = !rows.length;
   }
   data.students.forEach((x, i) => {
@@ -386,12 +384,12 @@ function home() {
     el.oninput = () => {
       const v = el.value.replaceAll(",", "");
       if (!/^\d{0,9}$/.test(v)) {
-        el.value = draft[x.phone] ? money(draft[x.phone]) : "";
+        el.value = draft.get(x) ? money(draft.get(x)) : "";
         statusBox.textContent = "9자리 이내 숫자만 입력해 주세요.";
         return;
       }
       statusBox.textContent = "";
-      draft[x.phone] = v;
+      draft.set(x, v);
       el.value = v ? money(v) : "";
       total();
     };
@@ -406,20 +404,20 @@ function review() {
   if (include && (!bank || !owner || !/^\d[\d -]*\d$/.test(account)))
     throw Error("설정에서 은행명, 계좌번호, 예금주를 확인해 주세요.");
   const rows = selected();
-  if (rows.some((x) => !Number(draft[x.phone])))
+  if (rows.some((x) => !Number(draft.get(x))))
     throw Error("0원 항목을 비우거나 금액을 수정해 주세요.");
-  const recipients = rows.map(({ phone, name }) => ({
-    phone,
-    message:
+  const recipients = rows.map((x) => ({
+    phone: x.phone,
+    message: "[테스트] " +
       template.replace(/\{이름\}|\{금액\}/g, (t) =>
-        t === "{이름}" ? name : money(draft[phone]),
+        t === "{이름}" ? x.name : money(draft.get(x)),
       ) + (include ? "\n\n" + bank + " " + account + "\n" + owner : ""),
   }));
   page(
-    '<div class="row preview"><button id=back>‹ 뒤로</button><h1>문자 미리보기</h1></div><div class="row summary"><span>발송 대상 ' +
+    '<div class="row preview"><button id=back>‹ 뒤로</button><h1>문자 미리보기</h1></div><div class="row summary"><span>문자 ' +
       rows.length +
-      "명</span><strong>" +
-      money(rows.reduce((s, x) => s + Number(draft[x.phone]), 0)) +
+      "건</span><strong>" +
+      money(rows.reduce((s, x) => s + Number(draft.get(x)), 0)) +
       "원</strong></div>" +
       recipients
         .map(
@@ -427,7 +425,7 @@ function review() {
             "<section class=card><div class=row><div>" +
             mask(rows[i]) +
             "</div><em>" +
-            money(draft[x.phone]) +
+            money(draft.get(rows[i])) +
             "원</em></div><pre>" +
             esc(x.message) +
             "</pre></section>",
@@ -448,7 +446,7 @@ function review() {
       const a = $("#run");
       a.onclick = () => false;
       setTimeout(() => {
-        draft = {};
+        draft = new Map();
         include = false;
         page(
           "<h1>단축어 실행 요청</h1><p>메시지 앱에서 실제 발송 여부를 확인하세요. 재시도할 때 중복 발송에 주의하세요.</p><button id=done>새 안내 시작</button>",
