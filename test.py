@@ -22,6 +22,8 @@ with sync_playwright() as w:
  f('#pw',pw);c('#open')
  f('#a0','0');c('#review');assert '0원' in p.inner_text('[role=status]')
  f('#a0','25000');assert p.input_value('#a1')=='';f('#a1','12000');c('#include');c('#review')
+ assert p.locator('.card em').all_text_contents()==['25,000원','12,000원']
+ assert '37,000원' in p.inner_text('.summary')
  p.evaluate("window.launches = []; window.launchShortcut = url => window.launches.push(url); true")
  p.evaluate("window.write = navigator.clipboard.writeText.bind(navigator.clipboard); navigator.clipboard.writeText = async()=>{throw Error()}; true")
  c('#copy')
@@ -37,8 +39,6 @@ with sync_playwright() as w:
  assert p.evaluate('document.documentElement.scrollWidth<=375')
  assert rows[0]['phone']==rows[1]['phone']=='01000000001'
  assert all(row['message'].startswith('[테스트] 테스트'+str(i)) for i,row in enumerate(rows))
- assert p.locator('.card em').all_text_contents()==['25,000원','12,000원']
- assert '37,000원' in p.inner_text('.summary')
  assert p.get_attribute('#run','href')=='shortcuts://run-shortcut?name=1FStudio&input=clipboard'
  p.evaluate("navigator.serviceWorker.ready.then(()=>true)")
  p.context.set_offline(True)
