@@ -433,28 +433,44 @@ function review() {
             "</pre></section>",
         )
         .join("") +
-      "<footer><small id=notice>번호와 본문이 복사돼요. 다른 Apple 기기와 공유될 수 있어요.</small><div id=steps>① 메시지 복사　→　② 단축어 실행</div><button id=copy class=primary>메시지 복사하기</button><div id=next></div></footer><details><summary>단축어 설정 방법</summary><p>단축어 이름을 1FStudio로 지정하세요. 단축어 입력에서 사전을 가져오고 recipients 값을 각 항목 반복으로 처리하세요. 반복 항목에서 phone과 message 값을 각각 가져와 메시지 수신자와 본문으로 지정하세요. 반복 전에 전체 입력을 확인하고 승인한 경우만 진행하세요.</p></details>",
+      "<footer><small id=notice>번호와 본문이 복사돼요. 단축어가 열리면 바로 발송될 수 있어요.</small><button id=copy class=primary>전체 문자 발송하기</button></footer><details><summary>단축어 설정 방법</summary><p>단축어 이름을 1FStudio로 지정하세요. 단축어 입력에서 사전을 가져오고 recipients 값을 각 항목 반복으로 처리하세요. 반복 항목에서 phone과 message 값을 각각 가져와 메시지 수신자와 본문으로 지정하세요. 반복 전에 전체 입력을 확인하고 승인한 경우만 진행하세요.</p></details>",
   );
   act("#back", home);
+  $("#copy").textContent = "문자 " + recipients.length + "건 발송하기";
   act("#copy", async () => {
-    await navigator.clipboard.writeText(JSON.stringify({ recipients }));
-    $("#notice").textContent =
-      "다른 내용을 복사했다면 뒤로 가서 다시 복사하세요.";
-    $("#steps").textContent = "✓ 복사 완료　→　② 단축어 실행";
-    $("#copy").remove();
-    $("#next").innerHTML =
-      '<a class=primary id=run href="shortcuts://run-shortcut?name=1FStudio&input=clipboard">단축어 실행하기</a>';
-    $("#run").onclick = () => {
-      const a = $("#run");
-      a.onclick = () => false;
-      setTimeout(() => {
-        draft = {};
-        include = false;
-        page(
-          "<h1>단축어 실행 요청</h1><p>메시지 앱에서 실제 발송 여부를 확인하세요. 재시도할 때 중복 발송에 주의하세요.</p><button id=done>새 안내 시작</button>",
-        );
-        act("#done", home);
-      }, 100);
+    const button = $("#copy");
+    button.disabled = true;
+    try {
+      await navigator.clipboard.writeText(JSON.stringify({ recipients }));
+    } catch {
+      button.disabled = false;
+      throw Error("복사하지 못했어요. 클립보드 권한을 확인하고 다시 시도하세요.");
+    }
+    const url = "shortcuts://run-shortcut?name=1FStudio&input=clipboard";
+    draft = {};
+    include = false;
+    page('<h1>단축어 실행 요청</h1><p>메시지 앱에서 발송 여부를 확인하세요. 다시 실행하면 같은 문자가 전송될 수 있어요.</p><button class=primary id=done>새 안내 시작</button><details><summary>단축어가 열리지 않았나요?</summary><p>발송되지 않았고 다른 내용을 복사하지 않았을 때만 열어 주세요.</p><a id=run class=primary href="'+url+'">단축어 직접 열기</a></details>');
+    act("#done", home);
+    const retry = $("#run");
+    retry.onclick = (event) => {
+      if (!confirm("아직 발송되지 않았고 클립보드가 그대로인가요? 확인하면 실제 문자가 전송될 수 있어요.")) {
+        event.preventDefault();
+        return;
+      }
+      retry.hidden = true;
+      retry.onclick = () => false;
     };
+    try {
+      launchShortcut(url);
+    } catch {
+      retry.closest("details").open = true;
+    }
   });
 }
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {
+    statusBox.textContent = "오프라인 사용 준비에 실패했어요. 온라인에서는 계속 사용할 수 있어요.";
+  });
+}
+function launchShortcut(url) { window.location.assign(url); }

@@ -6,10 +6,16 @@
   />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; form-action 'none'; base-uri 'none'"
+    content="default-src 'none'; style-src 'self'; font-src 'self'; manifest-src 'self'; img-src 'self'; worker-src 'self'; script-src 'self'; form-action 'none'; base-uri 'none'"
   />
   <meta name="robots" content="noindex" /><title>테스트 · 1F Studio · 주물비 안내</title
-  ><link rel="stylesheet" href="style.css?v=2" />
+  ><link rel="stylesheet" href="style.css?v=3" />
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-title" content="1F 테스트">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#784729">
   <header>
     <b
       ><svg viewBox="0 0 32 32" aria-hidden="true">
@@ -26,5 +32,5 @@
   <section class="test">문자 발송 테스트 · 중복 번호 허용<br>단축어를 실행하면 실제 문자가 전송될 수 있어요.</section>
   <main></main>
   <p role="status"></p>
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </html>
