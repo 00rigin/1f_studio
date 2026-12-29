@@ -130,6 +130,11 @@ function act(selector, fn) {
     }
   };
 }
+let statusTimer;
+new MutationObserver(() => {
+  clearTimeout(statusTimer);
+  if (statusBox.textContent) statusTimer = setTimeout(() => { statusBox.textContent = ""; }, 5000);
+}).observe(statusBox, { childList: true });
 function page(content, tab = -1) {
   statusBox.textContent = "";
   main.innerHTML =
@@ -207,47 +212,81 @@ req.onsuccess = () => {
 };
 const mask = (x) =>
   esc(x.name) + "<br><small>010 •••• " + x.phone.slice(-4) + "</small>";
+
+const searchField =
+  '<div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type=search id=search aria-label="수강생 검색" placeholder="이름 또는 전화번호 검색"></div>';
+const addButton = '<button id=add aria-label="수강생 등록">＋ 등록</button>';
+function bindSearch() {
+  $("#search").oninput = (e) => {
+    const q = e.target.value.trim().replace(/[ -]/g, "");
+    let found = 0;
+    data.students.forEach((x, i) => {
+      const show =
+        x.name.replaceAll(" ", "").includes(q) || x.phone.includes(q);
+      $("#student" + i).hidden = !show;
+      if (show) found++;
+    });
+    $("#empty").hidden = !!found;
+  };
+}
+const empty = "<p id=empty hidden>검색 결과가 없어요.</p>";
 function people() {
   page(
-    "<h1>수강생 " +
+    "<div class=row><h1>수강생 " +
       data.students.length +
-      "명</h1><button id=add>＋ 수강생 등록</button>" +
+      "명</h1>" +
+      addButton +
+      "</div>" +
+      searchField +
       data.students
         .map(
           (x, i) =>
-            "<article class=row><div>" +
-            mask(x) +
-            "</div><button id=e" +
+            "<div id=student" +
             i +
-            ">수정</button></article>",
+            '><button class="person row" id=e' +
+            i +
+            "><span>" +
+            mask(x) +
+            '</span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></div>',
         )
-        .join(""),
+        .join("") +
+      empty,
     1,
   );
+  bindSearch();
   act("#add", () => edit());
   data.students.forEach((_, i) => act("#e" + i, () => edit(i)));
 }
-function edit(i = -1) {
+function edit(i = -1, back = people) {
   const x = data.students[i];
   page(
     "<h1>수강생 " +
       (x ? "수정" : "등록") +
       '</h1><label>문자에 쓸 이름<input maxlength=30 id=name value="' +
       esc(x?.name || "") +
-      '"></label><label>휴대폰 번호<input type=tel id=phone placeholder="010" value="' +
+      '"></label><label>휴대폰 번호<input type=tel id=phone placeholder="010-0000-0000" value="' +
       (x?.phone || "") +
-      '"></label><button class=primary id=save>저장</button><button id=cancel>취소</button> ' +
-      (x ? "<button id=wipe>삭제</button>" : ""),
+      '"></label><div class=actions><button id=cancel>취소</button><button class=primary id=save>저장하기</button></div>' +
+      (x ? "<button id=wipe>수강생 삭제</button>" : ""),
     1,
   );
-  act("#cancel", people);
+  const phone = $("#phone");
+  phone.oninput = () => {
+    const n = phone.value.replace(/[ -]/g, "");
+    if (/^\d{0,11}$/.test(n))
+      phone.value = [n.slice(0, 3), n.slice(3, 7), n.slice(7)]
+        .filter(Boolean)
+        .join("-");
+  };
+  phone.oninput();
+  act("#cancel", back);
   async function update(item) {
     const students = data.students.slice();
     if (x) students.splice(i, 1, ...(item ? [item] : []));
     else students.push(item);
     await save({ ...data, students });
     if (x) delete draft[x.phone];
-    people();
+    back();
   }
   act("#save", () =>
     update({
@@ -301,37 +340,45 @@ function settings() {
 function selected() {
   return data.students.filter((x) => draft[x.phone]);
 }
+
 function home() {
   page(
-    "<h1>이번 주 주물비</h1><section><div class=row><span id=count></span><strong id=sum></strong></div></section><small>금액을 입력한 분에게만 보내요. 잠금 또는 새로고침 시 금액은 지워져요.</small>" +
-      (data.students.length
-        ? '<input id=search placeholder="이름 검색">'
-        : "") +
+    '<h1>이번 주 주물비</h1><div class="row summary"><span id=count></span><strong id=sum></strong></div><p class=hint>금액을 입력한 분에게만 보내요.<br>잠그거나 새로고침하면 입력한 금액이 지워져요.</p><div class=row>' +
+      searchField +
+      addButton +
+      "</div>" +
       data.students
         .map(
           (x, i) =>
-            "<article class=row><div>" +
+            "<article class=row id=student" +
+            i +
+            "><div>" +
             mask(x) +
-            '</div><input aria-label="' +
+            '</div><div class=price><input aria-label="' +
             esc(x.name) +
-            ' 주물비" inputmode=numeric placeholder="금액 (원)" id=a' +
+            ' 주물비" inputmode=numeric placeholder="0" id=a' +
             i +
             ' value="' +
             (draft[x.phone] ? money(draft[x.phone]) : "") +
-            '"></article>',
+            '">원</div></article>',
         )
         .join("") +
-      "<button id=add>＋ 수강생 등록</button><label><input id=include type=checkbox " +
+      empty +
+      (!data.students.length
+        ? "<p class=hint>＋ 등록을 눌러 첫 수강생을 추가하세요.</p>"
+        : "") +
+      "<footer><label class=row>주물 공장 계좌 포함<input id=include type=checkbox role=switch " +
       (include ? "checked" : "") +
-      "> 주물 공장 계좌 포함</label><button class=primary id=review>문자 미리보기</button>",
+      "></label><button class=primary id=review></button></footer>",
     0,
   );
-  act("#add", edit);
+  act("#add", () => edit(-1, home));
   function total() {
     const rows = selected();
-    $("#count").textContent = "총 " + rows.length + "명";
+    $("#count").textContent = "발송 대상 " + rows.length + "명";
     $("#sum").textContent =
       money(rows.reduce((a, x) => a + Number(draft[x.phone]), 0)) + "원";
+    $("#review").textContent = "문자 미리보기 · " + rows.length + "명";
     $("#review").disabled = !rows.length;
   }
   data.students.forEach((x, i) => {
@@ -349,16 +396,7 @@ function home() {
       total();
     };
   });
-  if ($("#search"))
-    $("#search").oninput = (e) =>
-      data.students.forEach(
-        (x, i) =>
-          ($("#a" + i).parentElement.style.display = x.name.includes(
-            e.target.value.trim(),
-          )
-            ? ""
-            : "none"),
-      );
+  bindSearch();
   $("#include").onchange = (e) => (include = e.target.checked);
   total();
   act("#review", review);
@@ -378,27 +416,34 @@ function review() {
       ) + (include ? "\n\n" + bank + " " + account + "\n" + owner : ""),
   }));
   page(
-    "<button id=back>← 수정</button><h1>" +
+    '<div class="row preview"><button id=back>‹ 뒤로</button><h1>문자 미리보기</h1></div><div class="row summary"><span>발송 대상 ' +
       rows.length +
-      "명에게 보낼 문자</h1>" +
+      "명</span><strong>" +
+      money(rows.reduce((s, x) => s + Number(draft[x.phone]), 0)) +
+      "원</strong></div>" +
       recipients
         .map(
           (x, i) =>
-            "<article>" +
+            "<section class=card><div class=row><div>" +
             mask(rows[i]) +
-            "<pre>" +
+            "</div><em>" +
+            money(draft[x.phone]) +
+            "원</em></div><pre>" +
             esc(x.message) +
-            "</pre></article>",
+            "</pre></section>",
         )
         .join("") +
-      "<p>전화번호와 본문이 클립보드에 복사돼요. 다른 Apple 기기와 공유될 수 있어요.</p><button id=copy class=primary>확인 후 발송 데이터 복사</button><div id=next></div><details><summary>단축어 설정 방법</summary><p>단축어 이름을 1FStudio로 지정하세요. 단축어 입력에서 사전을 가져오고 recipients 값을 각 항목 반복으로 처리하세요. 반복 항목에서 phone과 message 값을 각각 가져와 메시지 수신자와 본문으로 지정하세요. 반복 전에 전체 입력을 확인하고 승인한 경우만 진행하세요.</p></details>",
+      "<footer><small id=notice>번호와 본문이 복사돼요. 다른 Apple 기기와 공유될 수 있어요.</small><div id=steps>① 메시지 복사　→　② 단축어 실행</div><button id=copy class=primary>메시지 복사하기</button><div id=next></div></footer><details><summary>단축어 설정 방법</summary><p>단축어 이름을 1FStudio로 지정하세요. 단축어 입력에서 사전을 가져오고 recipients 값을 각 항목 반복으로 처리하세요. 반복 항목에서 phone과 message 값을 각각 가져와 메시지 수신자와 본문으로 지정하세요. 반복 전에 전체 입력을 확인하고 승인한 경우만 진행하세요.</p></details>",
   );
   act("#back", home);
   act("#copy", async () => {
     await navigator.clipboard.writeText(JSON.stringify({ recipients }));
+    $("#notice").textContent =
+      "다른 내용을 복사했다면 뒤로 가서 다시 복사하세요.";
+    $("#steps").textContent = "✓ 복사 완료　→　② 단축어 실행";
     $("#copy").remove();
     $("#next").innerHTML =
-      '<a class=primary id=run href="shortcuts://run-shortcut?name=1FStudio&input=clipboard">1FStudio 단축어 열기</a>다른 내용을 복사했다면 수정으로 돌아가 다시 복사하세요.';
+      '<a class=primary id=run href="shortcuts://run-shortcut?name=1FStudio&input=clipboard">단축어 실행하기</a>';
     $("#run").onclick = () => {
       const a = $("#run");
       a.onclick = () => false;
