@@ -1,0 +1,147 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  background: #f8f7f2;
+  color: #272923;
+  margin: auto;
+  max-width: 560px;
+  padding: 22px 20px 70px;
+  font: 16px/1.55 system-ui;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+header,
+.row,
+nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+header {
+  height: 54px;
+  border-bottom: 1px solid #dcdcd2;
+}
+b {
+  font: 22px Georgia;
+  letter-spacing: 2px;
+}
+h1 {
+  font-size: 27px;
+  letter-spacing: -1px;
+  margin: 28px 0 18px;
+}
+h2 {
+  font-size: 19px;
+  margin-top: 32px;
+}
+small,
+summary {
+  color: #536251;
+  font-size: 14px;
+}
+button,
+a,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  border: none;
+  border-radius: 13px;
+  padding: 12px;
+  min-height: 46px;
+}
+input:not([type="checkbox"]),
+textarea {
+  display: block;
+  width: 100%;
+  margin: 6px 0 14px;
+  background: white;
+  border: 1px solid #deded5;
+}
+textarea {
+  height: 110px;
+}
+button,
+a {
+  background: #e8e9df;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+}
+nav {
+  margin: 16px 0;
+}
+nav button {
+  flex: 1;
+  background: none;
+  padding: 9px;
+}
+nav .active {
+  background: #dfe6da;
+  color: #314933;
+  font-weight: bold;
+}
+.primary {
+  background: #25382f;
+  color: white;
+  width: 100%;
+  display: block;
+  padding: 15px;
+  margin: 18px 0;
+}
+section {
+  background: #eeeee6;
+  border-radius: 20px;
+  padding: 20px;
+  margin: 14px 0;
+}
+strong {
+  font: 32px Georgia;
+}
+article {
+  padding: 12px 0;
+  border-bottom: 1px solid #dddcd3;
+}
+article input[inputmode] {
+  max-width: 46%;
+  text-align: right;
+  margin: 0;
+}
+input[type="checkbox"] {
+  vertical-align: middle;
+  width: 21px;
+  accent-color: #304939;
+}
+pre {
+  font: inherit;
+  white-space: pre-wrap;
+  background: white;
+  padding: 16px;
+  border-radius: 14px;
+}
+p[role] {
+  color: #993e24;
+  position: sticky;
+  bottom: 8px;
+  background: #fff2df;
+  border-radius: 14px;
+  padding: 12px;
+}
+p:empty {
+  display: none;
+}
+label {
+  display: block;
+  margin-top: 12px;
+}
+button:disabled {
+  opacity: 0.55;
+}
+details {
+  margin: 20px 0;
+}
+#wipe {
+  color: #9e4734;
+}
