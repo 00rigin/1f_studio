@@ -13,7 +13,7 @@ const blank = {
   bank: "",
   account: "",
   owner: "",
-  template: "{이름}~~ 주물 나왔어~ {금액}원이야~",
+  template: "{이름}님.\n주물 나왔습니다.\n아래 계좌로 {금액}원 입금 부탁 드려요.",
 };
 let db,
   data,
@@ -111,6 +111,7 @@ async function decode(raw, pw) {
       ),
     );
     valid(d);
+    if (d.template === "{이름}~~ 주물 나왔어~ {금액}원이야~") d.template = blank.template;
     return [d, k, s];
   } catch {
     throw Error("비밀번호 또는 백업 파일을 확인해 주세요.");
@@ -408,10 +409,13 @@ function review() {
   const rows = selected();
   if (rows.some((x) => !Number(draft[x.phone])))
     throw Error("0원 항목을 비우거나 금액을 수정해 주세요.");
+  const body = !include && template === blank.template
+    ? template.replace("아래 계좌로 ", "")
+    : template;
   const recipients = rows.map(({ phone, name }) => ({
     phone,
     message:
-      template.replace(/\{이름\}|\{금액\}/g, (t) =>
+      body.replace(/\{이름\}|\{금액\}/g, (t) =>
         t === "{이름}" ? name : money(draft[phone]),
       ) + (include ? "\n\n" + bank + " " + account + "\n" + owner : ""),
   }));
